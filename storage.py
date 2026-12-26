@@ -928,9 +928,22 @@ def get_storage() -> BaseStorage:
       - Auto: Supabase -> Firestore -> SQLite (dashboard.db)
     """
     forced = os.getenv("STORAGE_BACKEND", "").strip().lower()
-    db_path = os.getenv("SQLITE_DB_PATH", "").strip() or os.path.join(
+    default_db_path = os.path.join(
         os.path.dirname(os.path.abspath(__file__)), "dashboard.db"
     )
+    db_path = os.getenv("SQLITE_DB_PATH", "").strip()
+    if not db_path:
+        if os.getenv("VERCEL"):
+            import shutil
+            tmp_db_path = "/tmp/dashboard.db"
+            if not os.path.exists(tmp_db_path) and os.path.exists(default_db_path):
+                try:
+                    shutil.copy2(default_db_path, tmp_db_path)
+                except OSError:
+                    pass
+            db_path = tmp_db_path
+        else:
+            db_path = default_db_path
 
     if forced == "supabase":
         url = os.getenv("SUPABASE_URL", "").strip()
