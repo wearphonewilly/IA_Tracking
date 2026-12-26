@@ -1,274 +1,361 @@
-// API Base URL
-const API_BASE = window.location.origin;
+/**
+ * Create / Edit Query Configuration logic
+ */
+
+const IS_CREATE_MODE = !queryId || queryId === 'new' || queryId === '0';
 
 let keywords = [];
 let competitors = [];
 let selectedModels = [];
 let availableModels = [];
+let promptsByLang = { 'Español': '' };
+let activeLang = 'Español';
 
-// Cargar datos al iniciar
 document.addEventListener('DOMContentLoaded', async () => {
-    await loadModels();
+    const titleEl = document.getElementById('page-title');
+    const breadcrumbEl = document.getElementById('breadcrumb-mode');
 
-    if (queryId && queryId !== '0') {
-        await loadQuery(queryId);
-        document.getElementById('page-title').textContent = 'Edit Configuration';
+    if (IS_CREATE_MODE) {
+        titleEl.textContent = 'Create Query Configuration';
+        breadcrumbEl.textContent = 'Crear';
+        document.title = 'Crear Query — AI Tracker';
     } else {
-        document.getElementById('page-title').textContent = 'Create Configuration';
+        titleEl.textContent = 'Edit Query Configuration';
+        breadcrumbEl.textContent = 'Editar';
+        document.title = 'Editar Query — AI Tracker';
     }
 
-    // Event listeners
-    document.getElementById('keyword-input').addEventListener('keypress', (e) => {
+    bindEvents();
+    renderPromptTabs();
+    await loadModels();
+
+    if (!IS_CREATE_MODE) {
+        await loadExistingQuery(queryId);
+    }
+});
+
+function bindEvents() {
+    document.getElementById('btn-add-keyword')?.addEventListener('click', addKeyword);
+    document.getElementById('keyword-input')?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
             e.preventDefault();
             addKeyword();
         }
     });
 
-    document.getElementById('competitor-input').addEventListener('keypress', (e) => {
+    document.getElementById('btn-add-competitor')?.addEventListener('click', addCompetitor);
+    document.getElementById('competitor-input')?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
             e.preventDefault();
             addCompetitor();
         }
     });
 
-    document.getElementById('query-form').addEventListener('submit', handleSubmit);
-});
+    document.getElementById('prompt-text')?.addEventListener('input', (e) => {
+        promptsByLang[activeLang] = e.target.value;
+    });
 
-// Cargar modelos disponibles
+    document.getElementById('btn-insert-keyword')?.addEventListener('click', insertKeywordPlaceholder);
+    document.getElementById('btn-add-lang')?.addEventListener('click', addLanguageTab);
+    document.getElementById('btn-cancel')?.addEventListener('click', handleCancel);
+    document.getElementById('query-form')?.addEventListener('submit', handleSubmit);
+}
+
 async function loadModels() {
     try {
-        const response = await fetch(`${API_BASE}/api/models`);
-        availableModels = await response.json();
+        const res = await fetch(`${API_BASE}/api/models`);
+        if (!res.ok) throw new Error('Error al cargar modelos');
+        availableModels = await res.json();
         renderModels();
     } catch (error) {
         console.error('Error cargando modelos:', error);
+        document.getElementById('models-container').innerHTML =
+            '<div class="empty-state" style="grid-column: 1 / -1;">No se pudieron cargar los modelos disponibles.</div>';
     }
 }
 
-// Cargar query existente
-async function loadQuery(queryId) {
+async function loadExistingQuery(id) {
     try {
-        const response = await fetch(`${API_BASE}/api/queries/${queryId}`);
-        const query = await response.json();
+        const res = await fetch(`${API_BASE}/api/queries/${encodeURIComponent(id)}`);
+        if (!res.ok) throw new Error('Query no encontrada');
+        const query = await res.json();
 
-        // Llenar formulario
         document.getElementById('query-name').value = query.name || '';
+        keywords = Array.isArray(query.keywords) ? [...query.keywords] : [];
+        competitors = Array.isArray(query.competitors) ? [...query.competitors] : [];
+        selectedModels = Array.isArray(query.models) ? [...query.models] : [];
 
-        keywords = query.keywords || [];
+        const existingPrompts = query.prompts && typeof query.prompts === 'object' ? query.prompts : {};
+        const langs = Object.keys(existingPrompts);
+        if (langs.length > 0) {
+            promptsByLang = { ...existingPrompts };
+            activeLang = langs[0];
+        } else {
+            promptsByLang = { 'Español': '' };
+            activeLang = 'Español';
+        }
+
         renderKeywords();
-
-        competitors = query.competitors || [];
         renderCompetitors();
-
-        // Handle prompts (flattened logic for UI)
-        // We assume 'Español' or the first key is the main prompt
-        const prompts = query.prompts || {};
-        const firstKey = Object.keys(prompts)[0];
-        const promptText = firstKey ? prompts[firstKey] : '';
-        document.getElementById('prompt-text').value = promptText;
-
-        selectedModels = query.models || [];
+        renderPromptTabs();
         renderModels();
     } catch (error) {
         console.error('Error cargando query:', error);
-        alert('Error al cargar la query');
+        showToast('No se pudo cargar la query existente.', 'error');
     }
 }
 
-// --- Keywords Logic ---
+/* Keywords & Competitors Chips */
 function addKeyword() {
     const input = document.getElementById('keyword-input');
-    const value = input.value.trim();
-
-    if (value && !keywords.includes(value)) {
-        keywords.push(value);
+    const val = input.value.trim();
+    if (!val) return;
+    if (!keywords.includes(val)) {
+        keywords.push(val);
         renderKeywords();
-        input.value = '';
     }
+    input.value = '';
+    input.focus();
 }
 
 function renderKeywords() {
     const container = document.getElementById('keywords-container');
     container.innerHTML = '';
-
-    keywords.forEach(keyword => {
-        const tag = document.createElement('div');
-        tag.className = 'keyword-tag-remove'; // Reusing existing class for now
-        tag.style.background = '#e0e7ff';
-        tag.style.color = '#4338ca';
-        tag.innerHTML = `
-            ${escapeHtml(keyword)}
-            <button type="button" class="remove-btn" onclick="removeKeyword('${escapeHtml(keyword)}')" style="color:#4338ca;">×</button>
-        `;
-        container.appendChild(tag);
+    keywords.forEach(kw => {
+        const chip = document.createElement('span');
+        chip.className = 'chip chip-keyword';
+        chip.innerHTML = `<span>${escapeHtml(kw)}</span><button type="button" class="chip-remove" aria-label="Eliminar">×</button>`;
+        chip.querySelector('.chip-remove').addEventListener('click', () => {
+            keywords = keywords.filter(k => k !== kw);
+            renderKeywords();
+        });
+        container.appendChild(chip);
     });
 }
 
-function removeKeyword(keyword) {
-    keywords = keywords.filter(k => k !== keyword);
-    renderKeywords();
-}
-
-// --- Competitors Logic ---
 function addCompetitor() {
     const input = document.getElementById('competitor-input');
-    const value = input.value.trim();
-
-    if (value && !competitors.includes(value)) {
-        competitors.push(value);
+    const val = input.value.trim();
+    if (!val) return;
+    if (!competitors.includes(val)) {
+        competitors.push(val);
         renderCompetitors();
-        input.value = '';
     }
+    input.value = '';
+    input.focus();
 }
 
 function renderCompetitors() {
     const container = document.getElementById('competitors-container');
     container.innerHTML = '';
-
     competitors.forEach(comp => {
-        const tag = document.createElement('div');
-        tag.className = 'keyword-tag-remove';
-        tag.style.background = '#fef3c7'; // Distinct color (yellowish)
-        tag.style.color = '#d97706';
-        tag.innerHTML = `
-            ${escapeHtml(comp)}
-            <button type="button" class="remove-btn" onclick="removeCompetitor('${escapeHtml(comp)}')" style="color:#d97706;">×</button>
-        `;
-        container.appendChild(tag);
+        const chip = document.createElement('span');
+        chip.className = 'chip chip-competitor';
+        chip.innerHTML = `<span>${escapeHtml(comp)}</span><button type="button" class="chip-remove" aria-label="Eliminar">×</button>`;
+        chip.querySelector('.chip-remove').addEventListener('click', () => {
+            competitors = competitors.filter(c => c !== comp);
+            renderCompetitors();
+        });
+        container.appendChild(chip);
     });
 }
 
-function removeCompetitor(comp) {
-    competitors = competitors.filter(c => c !== comp);
-    renderCompetitors();
+/* Multi-language Prompts */
+function renderPromptTabs() {
+    const tabsEl = document.getElementById('prompt-tabs');
+    const textarea = document.getElementById('prompt-text');
+    const label = document.getElementById('prompt-textarea-label');
+
+    const langs = Object.keys(promptsByLang);
+    if (!langs.includes(activeLang)) activeLang = langs[0] || 'Español';
+
+    tabsEl.innerHTML = '';
+    langs.forEach(lang => {
+        const tab = document.createElement('div');
+        tab.className = `prompt-tab ${lang === activeLang ? 'active' : ''}`;
+        tab.innerHTML = `<span>${escapeHtml(lang)}</span>`;
+
+        if (langs.length > 1) {
+            const rm = document.createElement('button');
+            rm.type = 'button';
+            rm.className = 'prompt-tab-remove';
+            rm.textContent = '×';
+            rm.title = `Eliminar idioma ${lang}`;
+            rm.addEventListener('click', (e) => {
+                e.stopPropagation();
+                delete promptsByLang[lang];
+                if (activeLang === lang) {
+                    activeLang = Object.keys(promptsByLang)[0] || 'Español';
+                }
+                renderPromptTabs();
+            });
+            tab.appendChild(rm);
+        }
+
+        tab.addEventListener('click', () => {
+            promptsByLang[activeLang] = textarea.value;
+            activeLang = lang;
+            renderPromptTabs();
+        });
+        tabsEl.appendChild(tab);
+    });
+
+    label.textContent = `Prompt — ${activeLang} *`;
+    textarea.value = promptsByLang[activeLang] || '';
 }
 
-// --- Models Logic ---
+function addLanguageTab() {
+    const select = document.getElementById('new-lang-select');
+    const lang = select.value;
+    if (!lang) return;
+    if (!(lang in promptsByLang)) {
+        promptsByLang[lang] = '';
+    }
+    activeLang = lang;
+    select.value = '';
+    renderPromptTabs();
+    document.getElementById('prompt-text')?.focus();
+}
+
+function insertKeywordPlaceholder() {
+    const textarea = document.getElementById('prompt-text');
+    if (!textarea) return;
+    const token = '{keyword}';
+    const start = textarea.selectionStart ?? textarea.value.length;
+    const end = textarea.selectionEnd ?? textarea.value.length;
+    textarea.value = textarea.value.slice(0, start) + token + textarea.value.slice(end);
+    textarea.focus();
+    const pos = start + token.length;
+    textarea.setSelectionRange(pos, pos);
+    promptsByLang[activeLang] = textarea.value;
+}
+
+/* AI Models Grid */
 function renderModels() {
     const container = document.getElementById('models-container');
-    container.innerHTML = '';
+    if (!Array.isArray(availableModels) || availableModels.length === 0) {
+        container.innerHTML = '<div class="empty-state" style="grid-column: 1 / -1;">No hay modelos disponibles.</div>';
+        return;
+    }
 
+    container.innerHTML = '';
     availableModels.forEach(model => {
         const isChecked = selectedModels.includes(model.id);
-        const div = document.createElement('div');
-        // Card style for models
-        div.style.border = isChecked ? '1px solid var(--primary-color)' : '1px solid var(--border-color)';
-        div.style.borderRadius = '0.5rem';
-        div.style.padding = '1rem';
-        div.style.background = isChecked ? '#eff6ff' : 'white';
-        div.style.cursor = 'pointer';
-        div.style.transition = 'all 0.2s';
-        div.style.display = 'flex';
-        div.style.alignItems = 'center';
-        div.style.gap = '1rem';
+        const card = document.createElement('label');
+        card.className = `model-card ${isChecked ? 'selected' : ''}`;
 
-        div.onclick = (e) => {
-            // Prevent triggering if clicking the checkbox directly (avoid double event)
-            if (e.target.type !== 'checkbox') {
-                toggleModel(model.id);
-            }
-        };
+        const hasConfiguredField = typeof model.configured === 'boolean';
+        const statusBadge = hasConfiguredField
+            ? (model.configured
+                ? '<span class="badge badge-emerald">API OK</span>'
+                : '<span class="badge badge-rose">Sin API Key</span>')
+            : '';
 
-        div.innerHTML = `
-            <input 
-                type="checkbox" 
-                id="model-${model.id}" 
-                ${isChecked ? 'checked' : ''}
-                onchange="toggleModel('${model.id}')"
-                style="width: 1.25rem; height: 1.25rem; cursor:pointer;"
-            >
-            <div style="flex:1;">
-                <div style="font-weight:500; font-size:0.875rem;">${escapeHtml(model.name)}</div>
-                <div style="font-size:0.75rem; color:var(--text-secondary);">${escapeHtml(model.id)}</div>
+        card.innerHTML = `
+            <input type="checkbox" ${isChecked ? 'checked' : ''} value="${escapeAttr(model.id)}">
+            <div class="model-card-body">
+                <div class="model-card-name">${escapeHtml(model.name || model.id)}</div>
+                <div class="model-card-id">${escapeHtml(model.id)}</div>
+                <div class="model-card-badges">
+                    ${model.provider ? `<span class="badge badge-slate">${escapeHtml(model.provider)}</span>` : ''}
+                    ${statusBadge}
+                </div>
             </div>
         `;
-        container.appendChild(div);
+
+        const checkbox = card.querySelector('input[type="checkbox"]');
+        checkbox.addEventListener('change', () => {
+            if (checkbox.checked) {
+                if (!selectedModels.includes(model.id)) selectedModels.push(model.id);
+                card.classList.add('selected');
+            } else {
+                selectedModels = selectedModels.filter(m => m !== model.id);
+                card.classList.remove('selected');
+            }
+        });
+
+        container.appendChild(card);
     });
 }
 
-function toggleModel(modelId) {
-    const index = selectedModels.indexOf(modelId);
-    if (index > -1) {
-        selectedModels.splice(index, 1);
-    } else {
-        selectedModels.push(modelId);
-    }
-    renderModels(); // Re-render to update styles
-}
+/* Submit & Cancel */
+async function handleSubmit(e) {
+    e.preventDefault();
 
-// --- Submit Logic ---
-async function saveQuery(redirectUrl = null) {
     const name = document.getElementById('query-name').value.trim();
-    const promptText = document.getElementById('prompt-text').value.trim();
+    promptsByLang[activeLang] = document.getElementById('prompt-text').value;
 
-    // Validation
-    if (!name) { alert('Please enter a Query Group Name.'); return false; }
-    if (keywords.length === 0) { alert('Please add at least one Keyword.'); return false; }
-    if (!promptText) { alert('Please enter a Prompt Template.'); return false; }
-    if (selectedModels.length === 0) { alert('Please select at least one AI Model.'); return false; }
+    const cleanedPrompts = {};
+    Object.entries(promptsByLang).forEach(([lang, text]) => {
+        const trimmed = String(text || '').trim();
+        if (trimmed) cleanedPrompts[lang] = trimmed;
+    });
 
-    // Prepare Prompts Object (Defaulting to 'Español' for now as backend expects a dict)
-    const prompts = { 'Español': promptText };
+    if (!name) {
+        showToast('Ingresa un nombre para la query.', 'warning');
+        document.getElementById('query-name').focus();
+        return;
+    }
+    if (keywords.length === 0) {
+        showToast('Agrega al menos una keyword o marca.', 'warning');
+        document.getElementById('keyword-input').focus();
+        return;
+    }
+    if (Object.keys(cleanedPrompts).length === 0) {
+        showToast('Ingresa al menos una pregunta o plantilla de prompt.', 'warning');
+        document.getElementById('prompt-text').focus();
+        return;
+    }
+    if (selectedModels.length === 0) {
+        showToast('Selecciona al menos un modelo de IA.', 'warning');
+        return;
+    }
 
-    const data = {
+    const payload = {
         name,
         keywords,
         competitors,
-        prompts,
+        prompts: cleanedPrompts,
         models: selectedModels
     };
 
+    const saveBtn = document.getElementById('btn-save');
+    const original = saveBtn.innerHTML;
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = '<span class="spinner"></span><span>Guardando...</span>';
+
     try {
-        const url = queryId && queryId !== '0'
-            ? `${API_BASE}/api/queries/${queryId}`
-            : `${API_BASE}/api/queries`;
+        const url = IS_CREATE_MODE
+            ? `${API_BASE}/api/queries`
+            : `${API_BASE}/api/queries/${encodeURIComponent(queryId)}`;
+        const method = IS_CREATE_MODE ? 'POST' : 'PUT';
 
-        const method = queryId && queryId !== '0' ? 'PUT' : 'POST';
-
-        const response = await fetch(url, {
+        const res = await fetch(url, {
             method,
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data)
+            body: JSON.stringify(payload)
         });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Error al guardar query');
 
-        if (response.ok) {
-            if (!redirectUrl) {
-                alert('Query saved successfully!');
-            }
-            if (redirectUrl) {
-                window.location.href = redirectUrl;
-            }
-            return true;
-        } else {
-            const error = await response.json();
-            alert(`Error: ${error.error || 'Failed to save query'}`);
-            return false;
-        }
+        showToast(IS_CREATE_MODE ? 'Query creada correctamente.' : 'Query actualizada correctamente.', 'success');
+        setTimeout(() => {
+            window.location.href = '/queries';
+        }, 350);
     } catch (error) {
         console.error('Error saving query:', error);
-        alert('Failed to save query');
-        return false;
+        showToast(error.message || 'No se pudo guardar la query.', 'error');
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = original;
     }
 }
 
-async function handleSubmit(e) {
-    e.preventDefault();
-    await saveQuery('/queries');
+async function handleCancel() {
+    const confirmed = await confirmAction(
+        'Descartar cambios',
+        '¿Deseas volver a Queries y descartar los cambios no guardados?',
+        'Salir',
+        true
+    );
+    if (confirmed) window.location.href = '/queries';
 }
-
-async function goBack() {
-    if (confirm('Discard changes and go back?')) {
-        window.location.href = '/queries';
-    }
-}
-
-// Utilidades
-function escapeHtml(text) {
-    if (!text) return '';
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-}
-
-

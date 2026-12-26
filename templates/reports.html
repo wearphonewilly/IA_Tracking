@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Reports{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <div class="header-left">
+        <h1>Keyword Performance</h1>
+        <p class="subtitle">Analiza y exporta el rendimiento histórico de tus keywords por modelo de IA</p>
+    </div>
+    <div class="header-actions">
+        <button type="button" class="btn btn-secondary" id="btn-export-csv">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>Export CSV</span>
+        </button>
+        <a href="/query/new/edit" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            <span>Add Query</span>
+        </a>
+    </div>
+</header>
+
+<div class="card">
+    <div class="card-header" style="gap: 0.85rem;">
+        <div class="search-box" style="max-width: 340px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input type="search" id="reports-search" placeholder="Buscar keyword, query o modelo..." autocomplete="off">
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap;">
+            <select id="reports-model-filter" class="filter-select" aria-label="Filtrar por modelo">
+                <option value="">Todos los modelos</option>
+            </select>
+
+            <div class="range-toggle" role="group" aria-label="Rango de tiempo">
+                <button type="button" class="range-btn" data-days="7">7D</button>
+                <button type="button" class="range-btn active" data-days="30">30D</button>
+                <button type="button" class="range-btn" data-days="90">90D</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="data-table" id="reports-table">
+            <thead>
+                <tr>
+                    <th class="sortable" data-sort="keyword">Keyword <span class="sort-indicator">↕</span></th>
+                    <th class="sortable" data-sort="query_name">Query <span class="sort-indicator">↕</span></th>
+                    <th class="sortable" data-sort="model_name">Modelo <span class="sort-indicator">↕</span></th>
+                    <th class="sortable" data-sort="avg_position">Pos. Prom. <span class="sort-indicator">↕</span></th>
+                    <th class="sortable" data-sort="change_24h">Cambio 24h <span class="sort-indicator">↕</span></th>
+                    <th class="sortable sorted" data-sort="avg_visibility">Visibilidad <span class="sort-indicator">↓</span></th>
+                    <th class="sortable" data-sort="mentions">Menciones <span class="sort-indicator">↕</span></th>
+                    <th class="sortable" data-sort="last_tracked">Último tracking <span class="sort-indicator">↕</span></th>
+                </tr>
+            </thead>
+            <tbody id="reports-tbody">
+                <tr>
+                    <td colspan="8" class="loading-state">
+                        <span class="spinner"></span> Cargando reporte...
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card-footer" style="display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; color: var(--text-muted);">
+        <span id="reports-summary-text">0 filas</span>
+        <span>Haz clic en los encabezados para ordenar</span>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}

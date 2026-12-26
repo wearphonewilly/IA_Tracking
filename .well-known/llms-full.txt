@@ -1,0 +1,14 @@
+# IA Tracking Dashboard - Technical Details
+
+Dashboard de monitoreo de SEO para IAs.
+
+## Stack Tecnológico
+- **Lenguaje**: Python 3.x
+- **Framework Web**: Flask
+- **Base de Datos**: SQLite (`dashboard.db`)
+- **Modelos de IA**: Gemini 2.0, DeepSeek, Llama 3 (via Groq)
+
+## Estructura de Datos
+- Las queries se agrupan por nombre.
+- Cada query tiene múltiples prompts por idioma.
+- El tracking guarda la posición (párrafo) y visibilidad de las keywords.

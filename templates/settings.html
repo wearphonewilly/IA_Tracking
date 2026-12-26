@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+<header class="page-header">
+    <div class="header-left">
+        <h1>Settings</h1>
+        <p class="subtitle">Estado del almacenamiento, proveedores de IA y guía de configuración de Supabase</p>
+    </div>
+    <div class="header-actions">
+        <button type="button" class="btn btn-secondary" id="btn-refresh-settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"/>
+                <polyline points="1 20 1 14 7 14"/>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+            </svg>
+            <span>Verificar estado</span>
+        </button>
+    </div>
+</header>
+
+<!-- Storage Backend Card -->
+<section class="card" style="margin-bottom: 1.25rem;">
+    <div class="card-header">
+        <div>
+            <h3>Base de datos activa</h3>
+            <div class="card-subtitle">Backend de persistencia detectado actualmente por el servidor</div>
+        </div>
+        <span class="badge badge-slate" id="settings-db-badge">Verificando...</span>
+    </div>
+    <div class="card-body" id="settings-db-body">
+        <div class="loading-state" style="padding: 1rem 0;">
+            <span class="spinner"></span> Comprobando conexión...
+        </div>
+    </div>
+</section>
+
+<!-- AI Providers Status Grid -->
+<section class="card" style="margin-bottom: 1.25rem;">
+    <div class="card-header">
+        <div>
+            <h3>Proveedores de IA</h3>
+            <div class="card-subtitle">Estado de las variables de entorno (API keys) para cada proveedor</div>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="settings-grid" id="providers-grid">
+            <div class="loading-state" style="grid-column: 1 / -1; padding: 1rem 0;">
+                <span class="spinner"></span> Comprobando API keys...
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Supabase Setup Guide -->
+<section class="card">
+    <div class="card-header">
+        <div>
+            <h3>Guía rápida de configuración — Supabase</h3>
+            <div class="card-subtitle">Conecta una base de datos PostgreSQL en la nube con Supabase</div>
+        </div>
+        <span class="badge badge-blue">Opcional / Recomendado</span>
+    </div>
+    <div class="card-body" style="color: var(--text-secondary); font-size: 0.88rem; line-height: 1.65;">
+        <ol style="padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.6rem;">
+            <li>Crea un proyecto en <a href="https://supabase.com" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 500;">supabase.com</a>.</li>
+            <li>Abre el <strong>SQL Editor</strong> de tu proyecto y ejecuta el contenido del archivo <code>supabase/schema.sql</code> para crear las tablas e índices.</li>
+            <li>En <strong>Project Settings → API</strong>, copia tu <em>Project URL</em> y tu <em>service_role</em> key.</li>
+            <li>Configura estas variables en tu archivo <code>.env</code> (local) o en los secretos de despliegue (Vercel / servidor) y reinicia Flask:</li>
+        </ol>
+        <pre class="code-block">SUPABASE_URL=https://tu-proyecto.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=tu-service-role-key</pre>
+        <p style="margin-top: 0.8rem; font-size: 0.8rem; color: var(--text-muted);">
+            Nota: Si no defines las variables de Supabase ni credenciales de Firestore, el backend utiliza SQLite local automáticamente como fallback.
+        </p>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/settings.js') }}"></script>
+{% endblock %}

@@ -1,11 +1,9 @@
 Flask==3.0.0
 flask-cors==4.0.0
-groq>=0.13.0
-google-generativeai==0.3.2
-pandas==2.1.4
-openpyxl==3.1.2
 requests==2.31.0
-
 python-dotenv==1.0.0
-openai
-firebase-admin
+groq>=0.13.0
+openai>=1.40.0
+google-generativeai>=0.3.2
+# Opcional: descomenta si deseas usar Firebase Firestore como backend legacy
+# firebase-admin>=6.5.0

@@ -2,9 +2,12 @@ __pycache__/
 *.py[cod]
 *$py.class
 .env
+.env.local
 .DS_Store
 *.db
+*.sqlite
+*.sqlite3
 venv/
 .venv/
-
 serviceAccountKey.json
+.vercel/

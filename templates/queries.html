@@ -1,85 +1,59 @@
-<!DOCTYPE html>
-<html lang="es">
+{% extends "base.html" %}
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Queries - AI Tracker</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
+{% block title %}Queries{% endblock %}
 
-<body>
-    <div class="app-wrapper">
-        <!-- Sidebar -->
-        <aside class="sidebar">
-            <div class="sidebar-header">
-                <div class="logo">
-                    <span class="logo-icon">◎</span>
-                    <span class="logo-text">AI Tracker</span>
-                </div>
-            </div>
-
-            <nav class="sidebar-nav">
-                <a href="/" class="nav-item">
-                    <span class="icon">⊞</span> Dashboard
-                </a>
-                <a href="#" class="nav-item">
-                    <span class="icon">📊</span> Reports
-                </a>
-                <a href="#" class="nav-item">
-                    <span class="icon">⚙</span> Configuration
-                </a>
-                <a href="/queries" class="nav-item active">
-                    <span class="icon">📂</span> Queries
-                </a>
-            </nav>
-
-            <div class="sidebar-footer">
-                <div class="user-profile">
-                    <div class="avatar">AM</div>
-                    <div class="user-info">
-                        <div class="user-name">Alex Morgan</div>
-                        <div class="user-role">Enterprise Admin</div>
-                    </div>
-                </div>
-            </div>
-        </aside>
-
-        <!-- Main Content -->
-        <main class="main-content">
-            <!-- Header -->
-            <header class="top-header">
-                <div class="header-left">
-                    <h1>My Queries</h1>
-                    <p class="subtitle">Manage all your brand monitoring configurations.</p>
-                </div>
-                <div class="header-actions">
-                    <a href="/query/0/edit" class="btn btn-primary">
-                        <span class="icon">+</span> Create New Query
-                    </a>
-                </div>
-            </header>
-
-            <!-- Queries Grid -->
-            <div id="queries-grid" class="stats-grid"
-                style="grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));">
-                <!-- Javascript will inject cards here -->
-            </div>
-
-            <div id="loading" style="text-align:center; padding: 2rem; color: var(--text-secondary);">
-                Loading queries...
-            </div>
-
-            <div id="no-data" style="text-align:center; padding: 3rem; display:none;">
-                <p style="color:var(--text-secondary); margin-bottom:1rem;">No queries found.</p>
-                <a href="/query/0/edit" class="btn btn-primary">Create your first Query</a>
-            </div>
-
-        </main>
+{% block content %}
+<header class="page-header">
+    <div class="header-left">
+        <h1>Queries</h1>
+        <p class="subtitle">Gestiona tus configuraciones de monitoreo de marcas, keywords y modelos IA</p>
     </div>
+    <div class="header-actions">
+        <a href="/query/new/edit" class="btn btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"/>
+                <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            <span>Add Query</span>
+        </a>
+    </div>
+</header>
 
-    <script src="{{ url_for('static', filename='js/queries.js') }}"></script>
-</body>
+<div class="toolbar">
+    <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input type="search" id="queries-search" placeholder="Buscar por nombre o keyword..." autocomplete="off">
+    </div>
+    <span class="badge badge-slate" id="queries-count-badge">0 queries</span>
+</div>
 
-</html>
+<div id="queries-loading" class="loading-state">
+    <span class="spinner"></span> Cargando queries...
+</div>
+
+<div id="queries-grid" class="queries-grid" style="display: none;"></div>
+
+<div id="queries-empty" class="card empty-state" style="display: none;">
+    <div class="empty-state-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+    </div>
+    <h3 id="empty-title">No tienes queries configuradas</h3>
+    <p id="empty-desc">Crea tu primera query para empezar a medir la visibilidad de tu marca en distintos LLMs.</p>
+    <a href="/query/new/edit" class="btn btn-primary" id="empty-cta">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        <span>Crear primera Query</span>
+    </a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/queries.js') }}"></script>
+{% endblock %}
